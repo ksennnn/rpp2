@@ -1,3 +1,4 @@
+from typing import AsyncGenerator
 from enum import Enum
 from datetime import datetime
 from decimal import Decimal
@@ -138,7 +139,7 @@ class Mutation:
 @strawberry.type
 class Subscription:
     @strawberry.subscription
-    async def order_status_changed(self, order_id: strawberry.ID, info: Info):
+    async def order_status_changed(self, order_id: strawberry.ID, info: Info) -> AsyncGenerator[Order, None]:
         oid = int(order_id)
         queue = subscribe(oid)
         try:

@@ -10,7 +10,7 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title="Food Delivery GraphQL API", lifespan=lifespan)
-graphql_app = GraphQLRouter(schema, context_getter=context_getter, graphiql=True)
+graphql_app = GraphQLRouter(schema, context_getter=context_getter)
 app.include_router(graphql_app, prefix="/graphql")
 
 @app.get("/")
