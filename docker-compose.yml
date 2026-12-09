@@ -1,25 +1,49 @@
+# Итоговое развёртывание (раздел VI). Наружу опубликован только порт балансировщика.
+x-service: &service
+  build: ./service
+  image: lab7-service
+  environment: &service-env
+    STORAGE: db
+    DATABASE_URL: postgresql://postgres:postgres@db:5432/lab7
+  depends_on:
+    db:
+      condition: service_healthy
+
 services:
-  postgres:
-    image: postgres:16-alpine
+  db:
+    image: postgres:16
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: food_delivery
+      POSTGRES_DB: lab7
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d food_delivery"]
-      interval: 5s
-      timeout: 5s
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lab7"]
+      interval: 3s
+      timeout: 3s
       retries: 10
-  api:
-    build: .
+
+  app1:
+    <<: *service
+    environment: {<<: *service-env, INSTANCE_ID: app1, PORT: "5001"}
+  app2:
+    <<: *service
+    environment: {<<: *service-env, INSTANCE_ID: app2, PORT: "5002"}
+  app3:
+    <<: *service
+    environment: {<<: *service-env, INSTANCE_ID: app3, PORT: "5003"}
+
+  balancer:
+    build: ./balancer
+    image: lab7-balancer
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/food_delivery
+      BALANCER_PORT: "8080"
+      INSTANCES: app1:5001,app2:5002,app3:5003
+    depends_on: [app1, app2, app3]
     ports:
-      - "8000:8000"
-    depends_on:
-      postgres:
-        condition: service_healthy
+      - "8080:8080"
+
 volumes:
-  postgres_data:
+  pgdata:
