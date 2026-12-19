@@ -97,7 +97,8 @@ def perform_action(contract_id: UUID, action: str, body: ActionBody,
 
 @app.get("/api/v1/contracts/{contract_id}/history", response_model=list[HistoryOut])
 def contract_history(contract_id: UUID, db: Session = Depends(get_db)):
-    if not db.get(Contract, contract_id): error("not_found", "Договор не найден", 404)
+    if not db.get(Contract, contract_id): 
+        error("not_found", "Договор не найден", 404)
     return db.scalars(select(ContractHistory).where(
         ContractHistory.contract_id == contract_id).order_by(ContractHistory.occurred_at)).all()
 
