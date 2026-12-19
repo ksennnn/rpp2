@@ -1,7 +1,9 @@
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field
+
 
 class ContractCreate(BaseModel):
     number: str = Field(min_length=2, max_length=40)

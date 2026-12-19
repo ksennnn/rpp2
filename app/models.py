@@ -1,10 +1,22 @@
 import enum
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import String, DateTime, ForeignKey, Numeric, Text, Boolean, Enum, CheckConstraint, Index
+from datetime import UTC, datetime
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from .database import Base
+
 
 class Status(str, enum.Enum):
     DRAFT = "draft"
@@ -22,7 +34,7 @@ class Status(str, enum.Enum):
 STATUSES = [s.value for s in Status]
 
 def now():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 class Contract(Base):
     __tablename__ = "contracts"

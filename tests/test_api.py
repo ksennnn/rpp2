@@ -1,7 +1,16 @@
 def create(client):
-    return client.post("/api/v1/contracts", headers={"X-Role":"initiator","X-Actor":"Иванов"},
-        json={"number":"Д-001","title":"Договор поставки","counterparty_name":"ООО Ромашка",
-              "contract_type":"Поставка","amount":"250000","currency":"RUB"})
+    return client.post(
+        "/api/v1/contracts",
+        headers={"X-Role": "initiator", "X-Actor": "Ivanov"},
+        json={
+            "number": "Д-001",
+            "title": "Тестовый договор",
+            "counterparty_name": "ООО Ромашка",
+            "contract_type": "Service",
+            "amount": "1000",
+            "currency": "RUB",
+        },
+    )
 
 def test_create_contract(client):
     r = create(client)
