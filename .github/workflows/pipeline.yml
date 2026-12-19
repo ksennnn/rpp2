@@ -45,27 +45,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t contracts-app:${{ github.sha }} .
-  deploy:
-    if: github.event_name == 'push'
+    deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [lint, test, build]
     runs-on: ubuntu-latest
     env:
       POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose up -d --build
+
+      - name: Deploy with Docker Compose
+        run: docker compose up -d --build
+
       - name: Smoke test
         run: |
           for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8000/health; then break; fi
+            if curl -fsS http://localhost:8000/health; then
+              break
+            fi
             sleep 2
           done
+
           curl -fsS http://localhost:8000/health
+
           response=$(curl -fsS -X POST http://localhost:8000/api/v1/contracts \
-            -H 'Content-Type: application/json' -H 'X-Role: initiator' -H 'X-Actor: CI' \
-            -d '{"number":"CI-001","title":"CI smoke contract","counterparty_name":"Test LLC","contract_type":"Service","amount":"1000","currency":"RUB"}')
+            -H 'Content-Type: application/json' \
+            -H 'X-Role: initiator' \
+            -H 'X-Actor: CI' \
+            -d '{"number":"CI-001","title":"CI smoke contract","counterparty_name":"Test LLC","contract_type":"Service","amount":1000,"currency":"RUB"}')
+
           id=$(echo "$response" | python -c "import json,sys; print(json.load(sys.stdin)['id'])")
+
           curl -fsS -X POST "http://localhost:8000/api/v1/contracts/$id/actions/submit" \
-            -H 'Content-Type: application/json' -H 'X-Role: initiator' -d '{"comment":"smoke"}'
-      - if: always()
+            -H 'Content-Type: application/json' \
+            -H 'X-Role: initiator' \
+            -d '{"comment":"smoke"}'
+
+      - name: Stop temporary environment
+        if: always()
         run: docker compose down -v
