@@ -1,0 +1,71 @@
+name: pipeline
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: ruff check app scripts tests
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: contracts
+          POSTGRES_USER: contracts
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U contracts -d contracts"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      DATABASE_URL: postgresql+psycopg://contracts:${{ secrets.POSTGRES_PASSWORD }}@localhost:5432/contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m scripts.create_schema
+      - run: pytest -q
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t contracts-app:${{ github.sha }} .
+  deploy:
+    if: github.event_name == 'push'
+    needs: [lint, test, build]
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/health; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8000/health
+          response=$(curl -fsS -X POST http://localhost:8000/api/v1/contracts \
+            -H 'Content-Type: application/json' -H 'X-Role: initiator' -H 'X-Actor: CI' \
+            -d '{"number":"CI-001","title":"CI smoke contract","counterparty_name":"Test LLC","contract_type":"Service","amount":"1000","currency":"RUB"}')
+          id=$(echo "$response" | python -c "import json,sys; print(json.load(sys.stdin)['id'])")
+          curl -fsS -X POST "http://localhost:8000/api/v1/contracts/$id/actions/submit" \
+            -H 'Content-Type: application/json' -H 'X-Role: initiator' -d '{"comment":"smoke"}'
+      - if: always()
+        run: docker compose down -v

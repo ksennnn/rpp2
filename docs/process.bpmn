@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_Contracts" targetNamespace="http://example.com/contracts">
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="Participant_Org" name="Организация" processRef="Process_Org"/>
+    <bpmn:participant id="Participant_Counterparty" name="Контрагент"/>
+    <bpmn:messageFlow id="Message_Request" name="Направить договор" sourceRef="Task_Send" targetRef="Participant_Counterparty"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Org" name="Согласование договора" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Initiator" name="Инициатор"><bpmn:flowNodeRef>Start</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_Create</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_Revise</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_Lawyer" name="Юрист"><bpmn:flowNodeRef>Task_Legal</bpmn:flowNodeRef><bpmn:flowNodeRef>Gw_Legal</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_Finance" name="Финансовый отдел"><bpmn:flowNodeRef>Task_Finance</bpmn:flowNodeRef><bpmn:flowNodeRef>Gw_Finance</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_System" name="Система"><bpmn:flowNodeRef>Task_Register</bpmn:flowNodeRef><bpmn:flowNodeRef>Gw_Parallel</bpmn:flowNodeRef><bpmn:flowNodeRef>Gw_Join</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_Send</bpmn:flowNodeRef><bpmn:flowNodeRef>Timer_Deadline</bpmn:flowNodeRef><bpmn:flowNodeRef>Gw_Result</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Approved</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Rejected</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Expired</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Cancelled</bpmn:flowNodeRef></bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Потребность в договоре"/>
+    <bpmn:userTask id="Task_Create" name="Создать договор"/>
+    <bpmn:serviceTask id="Task_Register" name="Зарегистрировать договор"/>
+    <bpmn:parallelGateway id="Gw_Parallel" name="Запустить проверки"/>
+    <bpmn:userTask id="Task_Legal" name="Проверить юридические условия"/>
+    <bpmn:exclusiveGateway id="Gw_Legal" name="Юридическая проверка пройдена?"/>
+    <bpmn:userTask id="Task_Finance" name="Проверить финансовые условия"/>
+    <bpmn:exclusiveGateway id="Gw_Finance" name="Финансовая проверка пройдена?"/>
+    <bpmn:parallelGateway id="Gw_Join" name="Дождаться обеих проверок"/>
+    <bpmn:serviceTask id="Task_Send" name="Направить договор контрагенту"/>
+    <bpmn:intermediateCatchEvent id="Timer_Deadline" name="Ожидать ответ не более 5 рабочих дней"><bpmn:timerEventDefinition><bpmn:timeDuration> P5D </bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="Gw_Result" name="Результат контрагента?"/>
+    <bpmn:userTask id="Task_Revise" name="Доработать договор"/>
+    <bpmn:endEvent id="End_Approved" name="Договор согласован"/>
+    <bpmn:endEvent id="End_Rejected" name="Договор отклонён"/>
+    <bpmn:endEvent id="End_Expired" name="Закрыт по сроку"/>
+    <bpmn:endEvent id="End_Cancelled" name="Отменён инициатором"/>
+    <bpmn:sequenceFlow id="f1" sourceRef="Start" targetRef="Task_Create"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="Task_Create" targetRef="Task_Register"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="Task_Register" targetRef="Gw_Parallel"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="Gw_Parallel" targetRef="Task_Legal"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="Gw_Parallel" targetRef="Task_Finance"/>
+    <bpmn:sequenceFlow id="f6" sourceRef="Task_Legal" targetRef="Gw_Legal"/>
+    <bpmn:sequenceFlow id="f7" name="Проверка пройдена" sourceRef="Gw_Legal" targetRef="Gw_Join"/>
+    <bpmn:sequenceFlow id="f8" name="Есть замечания" sourceRef="Gw_Legal" targetRef="Task_Revise"/>
+    <bpmn:sequenceFlow id="f9" name="Отказ" sourceRef="Gw_Legal" targetRef="End_Rejected"/>
+    <bpmn:sequenceFlow id="f10" sourceRef="Task_Finance" targetRef="Gw_Finance"/>
+    <bpmn:sequenceFlow id="f11" name="Проверка пройдена" sourceRef="Gw_Finance" targetRef="Gw_Join"/>
+    <bpmn:sequenceFlow id="f12" name="Есть замечания" sourceRef="Gw_Finance" targetRef="Task_Revise"/>
+    <bpmn:sequenceFlow id="f13" name="Отказ" sourceRef="Gw_Finance" targetRef="End_Rejected"/>
+    <bpmn:sequenceFlow id="f14" sourceRef="Gw_Join" targetRef="Task_Send"/>
+    <bpmn:sequenceFlow id="f15" sourceRef="Task_Send" targetRef="Timer_Deadline"/>
+    <bpmn:sequenceFlow id="f16" sourceRef="Timer_Deadline" targetRef="Gw_Result"/>
+    <bpmn:sequenceFlow id="f17" name="Согласен" sourceRef="Gw_Result" targetRef="End_Approved"/>
+    <bpmn:sequenceFlow id="f18" name="Отказ" sourceRef="Gw_Result" targetRef="End_Rejected"/>
+    <bpmn:sequenceFlow id="f19" name="Срок истёк" sourceRef="Gw_Result" targetRef="End_Expired"/>
+    <bpmn:sequenceFlow id="f20" name="Нужны изменения" sourceRef="Gw_Result" targetRef="Task_Revise"/>
+    <bpmn:sequenceFlow id="f21" name="Повторная отправка" sourceRef="Task_Revise" targetRef="Task_Legal"/>
+  </bpmn:process>
+</bpmn:definitions>
