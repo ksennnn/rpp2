@@ -3,6 +3,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -29,8 +30,6 @@ async def http_error_handler(request, exc):
 
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request, exc):
-    from fastapi.responses import JSONResponse
-
     return JSONResponse(
         status_code=422,
         content={
