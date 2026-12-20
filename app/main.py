@@ -20,7 +20,6 @@ def error(code, detail, status):
 
 @app.exception_handler(HTTPException)
 async def http_error_handler(request, exc):
-    from fastapi.responses import JSONResponse
     detail = exc.detail
     if isinstance(detail, dict) and "error" in detail:
         payload = detail
