@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -25,6 +26,18 @@ async def http_error_handler(request, exc):
     else:
         payload = {"error": "http_error", "detail": str(detail)}
     return JSONResponse(status_code=exc.status_code, content=payload)
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request, exc):
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error": "validation_error",
+            "detail": "Некорректные входные данные",
+        },
+    )
 
 @app.post("/api/v1/contracts", response_model=ContractOut, status_code=201)
 def create_contract(data: ContractCreate, db: Session = Depends(get_db),
